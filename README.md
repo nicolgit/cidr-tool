@@ -48,14 +48,14 @@ cd cidr-tool
 python -m http.server 8080 --directory src
 ```
 
-## Run locally with Docker
+## Run locally with WSL containers
 
-With Docker installed, run `docker compose up` from the project directory, then open [http://localhost:8080](http://localhost:8080). The configuration in `docker-compose.yml` serves the files from `src` through Nginx. Press `Ctrl+C` to stop the container, then remove it with `docker compose down`.
+With WSL containers installed, run the `wslc` command below from the project directory, then open [http://localhost:8080](http://localhost:8080). The command mounts the `src` directory into Nginx and publishes port 8080. Stop and remove the container with `wslc container stop cidr-tool`.
 
 ```console
 git clone https://github.com/nicolgit/cidr-tool
 cd cidr-tool
-docker compose up
+wslc run -d --rm -p 8080:80 --name cidr-tool -v "${PWD}/src:/usr/share/nginx/html:ro" nginx:alpine
 ```
 
 ## Deploy to Azure Static Web Apps
