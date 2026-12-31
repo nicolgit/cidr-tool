@@ -84,6 +84,8 @@ var visibleColumns = {
     updateDepthChildren(rootSubnet);
   
     createRow(calcbody, rootSubnet, curNetwork, curMask, [curMask, rootSubnet[1], rootSubnet], rootSubnet[0]);
+
+    refreshReservedSubnetNameOptions();
   
     document.getElementById('joinHeader').colSpan = (rootSubnet[0] > 0 ? rootSubnet[0] : 1);
   //  document.getElementById('col_join').span = (rootSubnet[0] > 0 ? rootSubnet[0] : 1);
@@ -246,14 +248,8 @@ var visibleColumns = {
       /* subnet name */
       if (visibleColumns.name) {
         var newCell = document.createElement('TD');
-        var nameInput = document.createElement('INPUT');
-        nameInput.type = 'text';
-        nameInput.size = 30;
-        nameInput.maxLength = 80;
-        nameInput.setAttribute('list', 'reservedSubnetNames');
-        nameInput.value = node[3] ? node[3] : '';
-        nameInput.oninput = newNameHandler(node);
-        newCell.appendChild(nameInput);
+        var nameControl = createSubnetNameControl(node);
+        newCell.appendChild(nameControl);
         newRow.appendChild(newCell);
       }
   
@@ -369,13 +365,125 @@ var visibleColumns = {
   {
     return function() { join(joinnode) };
   }
+
+  var reservedSubnetNames = [
+    { name: 'GatewaySubnet', description: 'min. /27' },
+    { name: 'AzureFirewallSubnet', description: 'min. /26' },
+    { name: 'AzureFirewallManagementSubnet', description: 'exactly /26' },
+    { name: 'AzureBastionSubnet', description: 'min. /26' },
+    { name: 'RouteServerSubnet', description: 'min. /26' }
+  ];
+
+  function createSubnetNameControl(node)
+  {
+    var wrapper = document.createElement('DIV');
+    wrapper.className = 'subnet-name-wrapper';
+
+    var nameInput = document.createElement('INPUT');
+    nameInput.type = 'text';
+    nameInput.size = 30;
+    nameInput.maxLength = 80;
+    nameInput.value = node[3] ? node[3] : '';
+
+    var menu = document.createElement('DIV');
+    menu.className = 'subnet-name-menu';
+    menu.hidden = true;
+    nameInput.oninput = newNameHandler(node, menu);
+
+    reservedSubnetNames.forEach(function (reserved) {
+      var option = document.createElement('BUTTON');
+      option.type = 'button';
+      option.className = 'subnet-name-option';
+      option.textContent = reserved.name+'\n('+reserved.description+')';
+      option.dataset.subnetName = reserved.name;
+      option.onmousedown = function (event) { event.preventDefault(); };
+      option.onclick = function () {
+        nameInput.value = reserved.name;
+        node[3] = reserved.name;
+        updateSaveLink();
+        refreshReservedSubnetNameOptions();
+        menu.hidden = true;
+        nameInput.focus();
+      };
+      menu.appendChild(option);
+    });
+
+    nameInput.onfocus = function () {
+      refreshReservedSubnetNameOptions();
+      menu.hidden = !menu.querySelector('.subnet-name-option:not([hidden])');
+    };
+    nameInput.onblur = function () {
+      window.setTimeout(function () { menu.hidden = true; }, 150);
+    };
+    nameInput.onkeydown = function (event) {
+      if (event.key === 'Escape') {
+        menu.hidden = true;
+      }
+    };
+
+    wrapper.appendChild(nameInput);
+    wrapper.appendChild(menu);
+    wrapper.dataset.subnetNameNode = 'active';
+    wrapper.subnetNameNode = node;
+    wrapper.nameInput = nameInput;
+    wrapper.refreshSubnetNameOptions = function () {
+      var subnets = collectSubnets(rootSubnet, curNetwork, curMask, []);
+      var usedNames = {};
+
+      subnets.forEach(function (subnet) {
+        if (subnet.name) {
+          var normalizedName = subnet.name.trim().toLowerCase();
+          usedNames[normalizedName] = (usedNames[normalizedName] || 0) + 1;
+        }
+      });
+
+      Array.prototype.forEach.call(menu.querySelectorAll('.subnet-name-option'), function (option) {
+        var name = option.dataset.subnetName.toLowerCase();
+        var useCount = usedNames[name] || 0;
+        var currentName = node[3] ? node[3].trim().toLowerCase() : '';
+        option.disabled = useCount > 1 || (useCount === 1 && currentName !== name);
+        option.hidden = !name.startsWith(nameInput.value.toLowerCase());
+      });
+    };
+
+    return wrapper;
+  }
+
+  function refreshReservedSubnetNameOptions()
+  {
+    var controls = document.querySelectorAll('.subnet-name-wrapper');
+    var subnets = collectSubnets(rootSubnet, curNetwork, curMask, []);
+    var firstNameIndex = {};
+
+    Array.prototype.forEach.call(controls, function (control) {
+      if (control.refreshSubnetNameOptions) {
+        control.refreshSubnetNameOptions();
+      }
+    });
+
+    subnets.forEach(function (subnet, index) {
+      var name = subnet.name ? subnet.name.trim().toLowerCase() : '';
+      if (name && controls[index]) {
+        var duplicate = firstNameIndex[name] !== undefined;
+        controls[index].nameInput.classList.toggle('subnet-name-input-duplicate', duplicate);
+        if (!duplicate) {
+          firstNameIndex[name] = index;
+        }
+      }
+      else if (controls[index]) {
+        controls[index].nameInput.classList.remove('subnet-name-input-duplicate');
+      }
+    });
+  }
   
   /* Same reason: keep a stable reference to the edited node */
-  function newNameHandler(namenode)
+  function newNameHandler(namenode, menu)
   {
     return function () {
       namenode[3] = this.value;
       updateSaveLink();
+      refreshReservedSubnetNameOptions();
+      menu.hidden = !menu.querySelector('.subnet-name-option:not([hidden])');
     };
   }
   

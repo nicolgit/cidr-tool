@@ -26,7 +26,7 @@
 
 <form name="calc" onsubmit="updateNetwork(); return false;">
 
-<table cellspacing="0">
+<table class="network-form-table" cellspacing="0">
 <tr>
 <td class="label">Network Address</td>
 <td class="label">Mask bits</td>
@@ -60,16 +60,6 @@
 </td>
 </tr>
 </table>
-
-<!-- Azure subnet names reserved for specific services, with their minimum subnet size.
-     Source: Microsoft Learn documentation for VPN/ExpressRoute Gateway, Azure Firewall, Azure Bastion and Azure Route Server. -->
-<datalist id="reservedSubnetNames">
-<option value="GatewaySubnet" label="VPN/ExpressRoute gateway, min. /27">
-<option value="AzureFirewallSubnet" label="min. /26">
-<option value="AzureFirewallManagementSubnet" label="exactly /26">
-<option value="AzureBastionSubnet" label="min. /26">
-<option value="RouteServerSubnet" label="min. /26">
-</datalist>
 
 <hr noshade color="grey" size="2">
 
