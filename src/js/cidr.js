@@ -369,7 +369,7 @@ var visibleColumns = {
   var reservedSubnetNames = [
     { name: 'GatewaySubnet', description: 'min. /27' },
     { name: 'AzureFirewallSubnet', description: 'min. /26' },
-    { name: 'AzureFirewallManagementSubnet', description: 'exactly /26' },
+    { name: 'AzureFirewallManagementSubnet', description: 'min. /26' },
     { name: 'AzureBastionSubnet', description: 'min. /26' },
     { name: 'RouteServerSubnet', description: 'min. /26' }
   ];
