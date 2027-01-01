@@ -24,8 +24,9 @@ origin and browser profile. A shared link that specifies columns overrides and
 saves that selection locally. Clearing browser storage removes the preference.
 
 Subnet names turn red and show separate warning icons with explanatory tooltips
-when a predefined name requires a larger subnet or a name is duplicated within
-the network. All duplicate occurrences are highlighted. These warnings do not
+when a name is missing, a predefined name requires a larger subnet, or a name is
+duplicated within the network. Names containing only spaces are considered
+missing. All duplicate occurrences are highlighted. These warnings do not
 prevent editing or exporting the design.
 
 For example, you can start with:

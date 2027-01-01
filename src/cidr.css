@@ -127,6 +127,10 @@ button {
   display: none;
 }
 
+.subnet-name-option:not(:disabled):hover {
+  background: #dce8f8;
+}
+
 .subnet-name-option:disabled {
   color: #999999;
   background: #eeeeee;
@@ -134,7 +138,8 @@ button {
 }
 
 .subnet-name-input-duplicate,
-.subnet-name-input-size-invalid {
+.subnet-name-input-size-invalid,
+.subnet-name-input-missing {
   color: #cc0000;
 }
 

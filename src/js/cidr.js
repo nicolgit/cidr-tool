@@ -442,8 +442,10 @@ var visibleColumns = {
     wrapper.appendChild(nameInput);
     wrapper.sizeWarning = createSubnetNameWarning();
     wrapper.duplicateWarning = createSubnetNameWarning();
+    wrapper.missingWarning = createSubnetNameWarning();
     wrapper.appendChild(wrapper.sizeWarning);
     wrapper.appendChild(wrapper.duplicateWarning);
+    wrapper.appendChild(wrapper.missingWarning);
     wrapper.appendChild(menu);
     wrapper.dataset.subnetNameNode = 'active';
     wrapper.subnetNameNode = node;
@@ -478,6 +480,7 @@ var visibleColumns = {
       control.refreshSubnetNameOptions(usedNames);
       var subnet = subnets[index];
       var name = subnet.name.trim().toLowerCase();
+      var missing = !name;
       var duplicate = name && usedNames[name] > 1;
       var reserved = reservedSubnetNames.find(function (candidate) {
         return candidate.name.toLowerCase() === name;
@@ -487,7 +490,8 @@ var visibleColumns = {
 
       control.nameInput.classList.toggle('subnet-name-input-duplicate', !!duplicate);
       control.nameInput.classList.toggle('subnet-name-input-size-invalid', !!tooSmall);
-      if (duplicate || tooSmall) {
+      control.nameInput.classList.toggle('subnet-name-input-missing', missing);
+      if (duplicate || tooSmall || missing) {
         control.nameInput.setAttribute('aria-invalid', 'true');
       }
       else {
@@ -498,6 +502,9 @@ var visibleColumns = {
         : '');
       updateSubnetNameWarning(control.duplicateWarning, duplicate
         ? 'Duplicate subnet name: '+subnet.name.trim()+'. Subnet names must be unique within this network.'
+        : '');
+      updateSubnetNameWarning(control.missingWarning, missing
+        ? 'Subnet name is missing.'
         : '');
     });
   }
