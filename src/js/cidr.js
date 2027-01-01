@@ -531,27 +531,82 @@ var visibleColumns = {
   
   // each node is Array:
   // [0] => depth of children, total number of visible children, children, subnet name
-  
+
+  function loadColumnPreferences()
+  {
+    var stored;
+    try {
+      stored = window.localStorage.getItem('cidr-tool.visibleColumns');
+    }
+    catch (error) {
+      console.warn('Unable to read column preferences:', error);
+      return;
+    }
+
+    if (stored === null) {
+      return;
+    }
+
+    var preferences;
+    try {
+      preferences = JSON.parse(stored);
+    }
+    catch (error) {
+      console.warn('Invalid column preferences:', error);
+      return;
+    }
+
+    if (!preferences || typeof preferences !== 'object' || Array.isArray(preferences)) {
+      console.warn('Invalid column preferences: expected an object');
+      return;
+    }
+
+    for (const col in visibleColumns) {
+      if (Object.prototype.hasOwnProperty.call(preferences, col)) {
+        if (typeof preferences[col] === 'boolean') {
+          visibleColumns[col] = preferences[col];
+        }
+        else {
+          console.warn('Invalid column preference for '+col);
+        }
+      }
+    }
+  }
+
+  function saveColumnPreferences()
+  {
+    try {
+      window.localStorage.setItem('cidr-tool.visibleColumns', JSON.stringify(visibleColumns));
+    }
+    catch (error) {
+      console.warn('Unable to save column preferences:', error);
+    }
+  }
   
   function calcOnLoad()
   {
     var state = parseState();
-  
+
+    loadColumnPreferences();
+    if (state !== null && state.columns !== null) {
+      for (const col in visibleColumns) {
+        visibleColumns[col] = (state.columns.indexOf(col) >= 0);
+      }
+      saveColumnPreferences();
+    }
+
+    for (const col in visibleColumns) {
+      var cb = document.getElementById('cb_'+col);
+      if (cb) {
+        cb.checked = visibleColumns[col];
+      }
+    }
+
     if (state === null) {
       updateNetwork();
       return;
     }
-  
-    if (state.columns) {
-      for (const col in visibleColumns) {
-        visibleColumns[col] = (state.columns.indexOf(col) >= 0);
-        var cb = document.getElementById('cb_'+col);
-        if (cb) {
-          cb.checked = visibleColumns[col];
-        }
-      }
-    }
-  
+
     document.forms['calc'].elements['network'].value = inet_ntoa(state.network);
     document.forms['calc'].elements['netbits'].value = state.mask;
     updateNetwork();
@@ -568,6 +623,7 @@ var visibleColumns = {
   //  var col = document.getElementById(colName);
   
     visibleColumns[cb.id.substr(3)] = cb.checked;
+    saveColumnPreferences();
   
   //  if (cb.checked) {
   //    col.style.display = 'table-column';

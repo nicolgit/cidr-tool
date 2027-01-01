@@ -19,6 +19,10 @@ Its main features are tailored to Azure:
 - Export the design as a CSV file or Markdown table.
 - Generate a deep link to share the design.
 
+Selected columns are remembered in local browser storage for the same site
+origin and browser profile. A shared link that specifies columns overrides and
+saves that selection locally. Clearing browser storage removes the preference.
+
 For example, you can start with:
 
 ```text
