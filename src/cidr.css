@@ -133,6 +133,12 @@ button {
   cursor: default;
 }
 
-.subnet-name-input-duplicate {
+.subnet-name-input-duplicate,
+.subnet-name-input-size-invalid {
   color: #cc0000;
+}
+
+.subnet-name-warning {
+  margin-left: 6px;
+  cursor: help;
 }

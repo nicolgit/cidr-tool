@@ -23,6 +23,11 @@ Selected columns are remembered in local browser storage for the same site
 origin and browser profile. A shared link that specifies columns overrides and
 saves that selection locally. Clearing browser storage removes the preference.
 
+Subnet names turn red and show separate warning icons with explanatory tooltips
+when a predefined name requires a larger subnet or a name is duplicated within
+the network. All duplicate occurrences are highlighted. These warnings do not
+prevent editing or exporting the design.
+
 For example, you can start with:
 
 ```text

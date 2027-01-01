@@ -367,12 +367,30 @@ var visibleColumns = {
   }
 
   var reservedSubnetNames = [
-    { name: 'GatewaySubnet', description: 'min. /27' },
-    { name: 'AzureFirewallSubnet', description: 'min. /26' },
-    { name: 'AzureFirewallManagementSubnet', description: 'min. /26' },
-    { name: 'AzureBastionSubnet', description: 'min. /26' },
-    { name: 'RouteServerSubnet', description: 'min. /26' }
+    { name: 'GatewaySubnet', maxPrefix: 27 },
+    { name: 'AzureFirewallSubnet', maxPrefix: 26 },
+    { name: 'AzureFirewallManagementSubnet', maxPrefix: 26 },
+    { name: 'AzureBastionSubnet', maxPrefix: 26 },
+    { name: 'RouteServerSubnet', maxPrefix: 26 }
   ];
+
+  function createSubnetNameWarning()
+  {
+    var warning = document.createElement('SPAN');
+    warning.className = 'subnet-name-warning';
+    warning.textContent = '\u26a0\ufe0f';
+    warning.hidden = true;
+    warning.tabIndex = 0;
+    warning.setAttribute('role', 'img');
+    return warning;
+  }
+
+  function updateSubnetNameWarning(warning, message)
+  {
+    warning.hidden = !message;
+    warning.title = message;
+    warning.setAttribute('aria-label', message);
+  }
 
   function createSubnetNameControl(node)
   {
@@ -394,7 +412,7 @@ var visibleColumns = {
       var option = document.createElement('BUTTON');
       option.type = 'button';
       option.className = 'subnet-name-option';
-      option.textContent = reserved.name+'\n('+reserved.description+')';
+      option.textContent = reserved.name+'\n(min. /'+reserved.maxPrefix+')';
       option.dataset.subnetName = reserved.name;
       option.onmousedown = function (event) { event.preventDefault(); };
       option.onclick = function () {
@@ -422,21 +440,15 @@ var visibleColumns = {
     };
 
     wrapper.appendChild(nameInput);
+    wrapper.sizeWarning = createSubnetNameWarning();
+    wrapper.duplicateWarning = createSubnetNameWarning();
+    wrapper.appendChild(wrapper.sizeWarning);
+    wrapper.appendChild(wrapper.duplicateWarning);
     wrapper.appendChild(menu);
     wrapper.dataset.subnetNameNode = 'active';
     wrapper.subnetNameNode = node;
     wrapper.nameInput = nameInput;
-    wrapper.refreshSubnetNameOptions = function () {
-      var subnets = collectSubnets(rootSubnet, curNetwork, curMask, []);
-      var usedNames = {};
-
-      subnets.forEach(function (subnet) {
-        if (subnet.name) {
-          var normalizedName = subnet.name.trim().toLowerCase();
-          usedNames[normalizedName] = (usedNames[normalizedName] || 0) + 1;
-        }
-      });
-
+    wrapper.refreshSubnetNameOptions = function (usedNames) {
       Array.prototype.forEach.call(menu.querySelectorAll('.subnet-name-option'), function (option) {
         var name = option.dataset.subnetName.toLowerCase();
         var useCount = usedNames[name] || 0;
@@ -453,26 +465,40 @@ var visibleColumns = {
   {
     var controls = document.querySelectorAll('.subnet-name-wrapper');
     var subnets = collectSubnets(rootSubnet, curNetwork, curMask, []);
-    var firstNameIndex = {};
+    var usedNames = Object.create(null);
 
-    Array.prototype.forEach.call(controls, function (control) {
-      if (control.refreshSubnetNameOptions) {
-        control.refreshSubnetNameOptions();
+    subnets.forEach(function (subnet) {
+      var name = subnet.name.trim().toLowerCase();
+      if (name) {
+        usedNames[name] = (usedNames[name] || 0) + 1;
       }
     });
 
-    subnets.forEach(function (subnet, index) {
-      var name = subnet.name ? subnet.name.trim().toLowerCase() : '';
-      if (name && controls[index]) {
-        var duplicate = firstNameIndex[name] !== undefined;
-        controls[index].nameInput.classList.toggle('subnet-name-input-duplicate', duplicate);
-        if (!duplicate) {
-          firstNameIndex[name] = index;
-        }
+    Array.prototype.forEach.call(controls, function (control, index) {
+      control.refreshSubnetNameOptions(usedNames);
+      var subnet = subnets[index];
+      var name = subnet.name.trim().toLowerCase();
+      var duplicate = name && usedNames[name] > 1;
+      var reserved = reservedSubnetNames.find(function (candidate) {
+        return candidate.name.toLowerCase() === name;
+      });
+      var prefix = parseInt(subnet.prefix.split('/')[1], 10);
+      var tooSmall = reserved && prefix > reserved.maxPrefix;
+
+      control.nameInput.classList.toggle('subnet-name-input-duplicate', !!duplicate);
+      control.nameInput.classList.toggle('subnet-name-input-size-invalid', !!tooSmall);
+      if (duplicate || tooSmall) {
+        control.nameInput.setAttribute('aria-invalid', 'true');
       }
-      else if (controls[index]) {
-        controls[index].nameInput.classList.remove('subnet-name-input-duplicate');
+      else {
+        control.nameInput.removeAttribute('aria-invalid');
       }
+      updateSubnetNameWarning(control.sizeWarning, tooSmall
+        ? reserved.name+' requires a /'+reserved.maxPrefix+' or larger subnet; the current subnet is /'+prefix+'.'
+        : '');
+      updateSubnetNameWarning(control.duplicateWarning, duplicate
+        ? 'Duplicate subnet name: '+subnet.name.trim()+'. Subnet names must be unique within this network.'
+        : '');
     });
   }
   
